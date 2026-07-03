@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Timer</title>
+    <style>
+        /* ستايل آبل الرسمي: نظيف، بسيط، وفخم */
+        body {
+            background-color: #000000; 
+            color: #f5f5f7; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            justify-content: space-between;
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            margin-top: 50px;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+            margin: 0;
+        }
+        header p {
+            color: #86868b;
+            font-size: 0.95rem;
+            margin-top: 5px;
+        }
+
+        /* حاوية زجاجية مثل نظام iOS */
+        .main-container {
+            width: 90%;
+            max-width: 420px;
+            background: rgba(28, 28, 30, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 40px 30px;
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        /* تنسيق جملة الحالة */
+        .status-display {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+            color: #0071e3; 
+            display: block;
+        }
+        
+        .status-display.workout-mode {
+            color: #ffffff;
+        }
+
+        /* أنيميشن الدخول من اليسار للـ Hydration Break */
+        .status-display.slide-in {
+            animation: slideFromLeft 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes slideFromLeft {
+            0% {
+                transform: translateX(-120%);
+                opacity: 0;
+            }
+            100% {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* 🚨 تعديل صندوق العداد ليدعم أنيميشن الأرقام الفردية المنفصلة 🚨 */
+        .timer-display {
+            font-size: 6.5rem;
+            font-weight: 300; 
+            color: #ffffff;
+            margin: 20px 0;
+            line-height: 1;
+            letter-spacing: -1px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* الحوايا الفردية لكل جزء من الوقت لكي يتحرك بشكل مستقل */
+        .time-unit {
+            display: inline-block;
+            min-width: 140px;
+            height: 110px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .time-wrapper {
+            display: inline-block;
+            position: relative;
+            width: 100%;
+        }
+
+        /* 🚨 أنيميشن الهبوط نحو الأسفل (Slide Down) 🚨 */
+        .pop-down {
+            animation: slideDownDigits 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        @keyframes slideDownDigits {
+            0% {
+                transform: translateY(-40px);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .timer-separator {
+            margin: 0 5px;
+            position: relative;
+            top: -8px;
+        }
+
+        /* مدخلات الوقت النظيفة */
+        .setup-section {
+            margin-bottom: 35px;
+        }
+        .setup-section p {
+            color: #86868b;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+        .input-group {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            direction: ltr;
+        }
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .input-box span {
+            font-size: 0.8rem;
+            color: #6e6e73;
+        }
+        input[type="number"] {
+            width: 75px;
+            padding: 12px;
+            font-size: 1.4rem;
+            border-radius: 12px;
+            border: 1px solid #424245;
+            background: #1c1c1e;
+            color: #ffffff;
+            text-align: center;
+            font-weight: 400;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="number"]:focus {
+            border-color: #0071e3;
+        }
+
+        /* أزرار مسطحة كبسولية */
+        .btn {
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 25px; 
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn:hover {
+            background: #e8e8ed;
+        }
+        .btn-stop {
+            background: rgba(255, 69, 58, 0.2); 
+            color: #ff453a;
+            margin-top: 15px;
+        }
+        .btn-stop:hover {
+            background: rgba(255, 69, 58, 0.3);
+        }
+
+        /* نوافذ التنبيه بستايل iOS */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+        }
+        .modal-box {
+            background: #1c1c1e;
+            padding: 35px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 360px;
+            width: 85%;
+            text-align: center;
+        }
+        .modal-box h2 {
+            color: #ffffff;
+            font-size: 1.6rem;
+            margin-top: 0;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        .modal-box p {
+            color: #86868b;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+        .modal-box .sub-text-en {
+            color: #ff453a; 
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            margin-top: -15px;
+            margin-bottom: 25px;
+            font-size: 1.05rem;
+        }
+        .modal-box .btn {
+            background: #0071e3;
+            color: #ffffff;
+        }
+        .modal-box .btn:hover {
+            background: #147ce5;
+        }
+
+        /* ذيل الصفحة */
+        footer {
+            margin-bottom: 40px;
+            text-align: center;
+            color: #6e6e73;
+            font-size: 0.85rem;
+            font-weight: 400;
+            line-height: 1.6;
+        }
+        footer .feat {
+            color: #ffffff;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="son2" src="son2.mp3" preload="auto"></audio>
+
+    <header>
+        <h1>Personal Timer</h1>
+        <p>مساعد التدريب الشخصي الذكي</p>
+    </header>
+
+    <div class="main-container">
+        <div class="status-display workout-mode" id="statusText">WORKOUT</div>
+        
+        <div class="timer-display">
+            <span class="time-unit"><span id="minBox" class="time-wrapper">00</span></span>
+            <span class="timer-separator">:</span>
+            <span class="time-unit"><span id="secBox" class="time-wrapper">00</span></span>
+        </div>
+
+        <div class="setup-section" id="setupArea">
+            <p>اضبط مدة الجولة القادمة:</p>
+            <div class="input-group">
+                <div class="input-box">
+                    <input type="number" id="workoutMin" value="1" min="0">
+                    <span>دقائق</span>
+                </div>
+                <div class="input-box">
+                    <input type="number" id="workoutSec" value="0" min="0" max="59">
+                    <span>ثواني</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" id="startBtn" onclick="startWorkout()">ابدأ الجولة</button>
+        <button class="btn btn-stop" id="resetBtn" onclick="resetAll()" style="display:none;">إعادة تعيين</button>
+    </div>
+
+    <div class="modal-overlay" id="readyModal">
+        <div class="modal-box">
+            <h2>Time's Up ⚡</h2>
+            <p style="direction: rtl;">انتهى وقت الراحة. هل أنت مستعد للكمال وإكمال جولة التمرين الموالية؟</p>
+            <button class="btn" onclick="resumeNextWorkout()">الاستمرار والتقدم</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="limitModal">
+        <div class="modal-box">
+            <h2 style="color: #ff453a; font-size: 1.8rem; margin-bottom: 15px;">زدت فيها حبيبنا</h2>
+            <div class="sub-text-en">Take it easy, champ! Don't overdo it.</div>
+            <button class="btn" onclick="closeLimitModal()">عدلت خطتي</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>Made By Ayoub For Personal Performance</p>
+        <p class="feat">Feat by M7DFDL</p>
+    </footer>
+
+    <script>
+        let countdown;
+        let totalSeconds;
+        let isBreak = false;
+        
+        // متغيرات لحفظ القيم السابقة وتجنب تكرار الأنيميشن إذا لم يتغير الرقم
+        let lastMin = "";
+        let lastSec = "";
+
+        function playAlarmSound() {
+            const sound = document.getElementById('son2');
+            sound.currentTime = 0; 
+            sound.play().catch(error => { console.log("صوت التنبيه جاهز."); });
+        }
+
+        // 🚨 دالة عرض الوقت المحدثة مع رصد التغييرات وتطبيق أنيميشن الهبوط 🚨
+        function displayTime(minutes, seconds) {
+            const minStr = minutes < 10 ? '0' + minutes : minutes.toString();
+            const secStr = seconds < 10 ? '0' + seconds : seconds.toString();
+            
+            const minBox = document.getElementById('minBox');
+            const secBox = document.getElementById('secBox');
+
+            // تحريك الدقائق إذا تغيرت قيمتها
+            if (minStr !== lastMin) {
+                minBox.innerText = minStr;
+                minBox.classList.remove('pop-down');
+                void minBox.offsetWidth; // الخدعة السحرية لإعادة تفعيل الأنيميشن في المتصفح
+                minBox.classList.add('pop-down');
+                lastMin = minStr;
+            }
+
+            // تحريك الثواني عند كل هبوط ثانية
+            if (secStr !== lastSec) {
+                secBox.innerText = secStr;
+                secBox.classList.remove('pop-down');
+                void secBox.offsetWidth; 
+                secBox.classList.add('pop-down');
+                lastSec = secStr;
+            }
+        }
+
+        function startWorkout() {
+            if (countdown) clearInterval(countdown);
+
+            const mins = parseInt(document.getElementById('workoutMin').value) || 0;
+            const secs = parseInt(document.getElementById('workoutSec').value) || 0;
+            
+            if (mins > 160 || (mins === 160 && secs > 0)) {
+                document.getElementById('limitModal').style.display = 'flex';
+                return; 
+            }
+
+            totalSeconds = (mins * 60) + secs;
+            if (totalSeconds <= 0) return;
+
+            isBreak = false;
+            const status = document.getElementById('statusText');
+            status.innerText = "TRAINING...";
+            status.classList.add('workout-mode');
+            status.classList.remove('slide-in');
+            
+            document.getElementById('setupArea').style.display = "none";
+            document.getElementById('startBtn').style.display = "none";
+            document.getElementById('resetBtn').style.display = "block";
+
+            // تهيئة المتغيرات فوراً للبدء السلس
+            lastMin = "";
+            lastSec = "";
+
+            runTimer();
+        }
+
+        function runTimer() {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            displayTime(mins, secs);
+
+            countdown = setInterval(() => {
+                totalSeconds--;
+                const m = Math.floor(totalSeconds / 60);
+                const s = totalSeconds % 60;
+                displayTime(m, s);
+
+                if (totalSeconds <= 0) {
+                    clearInterval(countdown);
+                    playAlarmSound(); 
+
+                    if (!isBreak) {
+                        startHydrationBreak();
+                    } else {
+                        document.getElementById('readyModal').style.display = 'flex';
+                    }
+                }
+            }, 1000);
+        }
+
+        function startHydrationBreak() {
+            isBreak = true;
+            const status = document.getElementById('statusText');
+            
+            status.innerText = "HYDRATION BREAK"; 
+            status.classList.remove('workout-mode'); 
+            status.classList.add('slide-in');
+            
+            totalSeconds = 5 * 60; 
+            runTimer();
+        }
+
+        function resumeNextWorkout() {
+            document.getElementById('readyModal').style.display = 'none';
+            resetAll();
+        }
+
+        function closeLimitModal() {
+            document.getElementById('limitModal').style.display = 'none';
+        }
+
+        function resetAll() {
+            clearInterval(countdown);
+            
+            const minBox = document.getElementById('minBox');
+            const secBox = document.getElementById('secBox');
+            minBox.innerText = "00";
+            secBox.innerText = "00";
+            minBox.classList.remove('pop-down');
+            secBox.classList.remove('pop-down');
+            
+            lastMin = "00";
+            lastSec = "00";
+
+            const status = document.getElementById('statusText');
+            status.innerText = "WORKOUT";
+            status.classList.add('workout-mode');
+            status.classList.remove('slide-in');
+            
+            document.getElementById('setupArea').style.display = "block";
+            document.getElementById('startBtn').style.display = "block";
+            document.getElementById('resetBtn').style.display = "none";
+        }
+    </script>
+</body>
+</html>
